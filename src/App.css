@@ -1,0 +1,115 @@
+.App-logo {
+  width: 40px;
+  height: 40px;
+  pointer-events: none;
+}
+
+.App-logo {
+  animation: App-logo-spin infinite 20s linear;
+}
+
+.App-header {
+  background-color: #282c34;
+  min-height: 50px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-size: calc(10px + 2vmin);
+  color: white;
+}
+
+.App-link {
+  color: #61dafb;
+}
+
+@keyframes App-logo-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.title {
+  text-align: center;
+}
+
+.message {
+  text-align: center;
+}
+
+.container {
+  margin: 0 auto;
+  padding: 30px;
+  width: 60%;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  border: 1px solid #ccc;
+}
+
+.container-message {
+  margin: 0 auto;
+  padding: 10px 10px 10px 30px;
+  width: 80%;
+  border: 1px solid #ccc;
+}
+
+#App2 {
+  margin-top: 30px;
+}
+
+#App2 th {
+  text-align: left;
+}
+
+#App2 table {
+  border-collapse: collapse;
+}
+
+#App2 th, #App2 td {
+  padding: 10px;
+  border: 1px solid lightblue;
+}
+
+#App2 .container4 {
+  padding: 10px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  border: 1px solid #ccc;
+}
+
+#App2 .container4 .card {
+  width: 200px;
+  text-align: center;
+}
+
+#App5 .container {
+  margin: 0 auto;
+  padding: 30px;
+  width: 60%;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  border: 1px solid #ccc;
+}
+
+#App5 .true-container {
+  background-color: goldenrod;
+}
+
+#App5 .false-container {
+  background-color: papayawhip;
+}
+
+#App5 label {
+  display: inline-block;
+}
+
+#App5 button {
+  width: 200px;
+  height: 50px;
+}

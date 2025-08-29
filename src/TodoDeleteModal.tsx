@@ -2,16 +2,16 @@ import React from 'react';
 import { TodoAction } from './TodoTypes';
 
 interface DeleteModalProps {
-  modal: boolean;
+  modal: string | null;
   dispatch: React.Dispatch<TodoAction>;
   targetId: number | null;
-  setModal: React.Dispatch<React.SetStateAction<boolean>>;
+  setModal: React.Dispatch<React.SetStateAction<string | null>>;
 }
 
 const DeleteModal = ({modal, dispatch, targetId, setModal}: DeleteModalProps) => {
   return (
     <>
-    {modal &&
+    {modal === 'delete' &&
       <div className="modal" style={{
         position: 'fixed',
         top: '50%',
@@ -32,9 +32,9 @@ const DeleteModal = ({modal, dispatch, targetId, setModal}: DeleteModalProps) =>
         }}>
           <button onClick={() => {
             dispatch({type: 'DELETE_TODO', id: targetId});
-            setModal(false);
+            setModal(null);
           }}>滅！</button>
-          <button onClick={() => setModal(false)}>やっぱりやめる</button>
+          <button onClick={() => setModal(null)}>やっぱりやめる</button>
         </div>
       </div>
     }

@@ -1,0 +1,46 @@
+.armageddon {
+  animation: vanish 3s forwards;
+}
+
+@keyframes vanish {
+  0% {
+    opacity: 1;
+  }
+  40% {
+    opacity: 0;
+  }
+  79.9% {
+    opacity: 0;
+  }
+  80% {
+    opacity: 1;
+    background-color: rgb(77, 9, 9);
+  }
+  84% {
+    background-color: rgb(18, 83, 18);
+  }
+  86% {
+    background-color: rgb(33, 33, 128);
+  }
+  88% {
+    background-color: rgb(138, 138, 36);
+  }
+  90% {
+    background-color: red;
+  }
+  92% {
+    background-color: green;
+  }
+  94% {
+    background-color: blue;
+  }
+  96% {
+    background-color: green;
+  }
+  98% {
+    background-color: rgb(33, 33, 128);
+  }
+  100% {
+    background-color: white;
+  }
+}

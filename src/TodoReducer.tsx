@@ -6,13 +6,34 @@ import Input from './TodoInput';
 import Pagination from './TodoPagination';
 import Search from './TodoSearch';
 import TodoList from './TodoList';
-import { PaginationContext, PaginationProvider, usePaginationContext } from './TodoPaginationContext';
+import EditModal from './TodoEditModal';
+import ChangeStatusModal from './TodoChangeStatusModal';
+import ClearModal from './TodoClearModal';
 import { Todo, TodoState, TodoAction } from './TodoTypes';
+import animation from './Animation.module.css';
 
 const initialState: TodoState = {
   todos: [],
   filter: 'all',
+  expiryCheckDate: null,
   nextId: 1
+}
+
+const checkExpiredTodos = (state: TodoState, today: Date) => {
+  const updatedTodos: Array<Todo> = state!.todos.map(todo => {
+    // 期限超過・期限未設定・完了タスクはチェックしない
+    if (todo.expired === false && todo.deadline !== null  && !todo.completed) {
+      // 期限超過のチェック
+      if (new Date(todo.deadline) < today) {
+        return {...todo, expired: true}; // 期限切れのタスク
+      } else {
+        return todo;
+      }
+    } else {
+      return todo;
+    }
+  });
+  return updatedTodos;
 }
 
 function todoReducer(state: TodoState, action: TodoAction): TodoState {
@@ -25,12 +46,33 @@ function todoReducer(state: TodoState, action: TodoAction): TodoState {
           id: state.nextId,
           text: action.text,
           completed: false,
-          deadline: null, // 期限は初期値としてnullを設定
+          deadline: action.deadline,
+          expired: false,
         }],
         nextId: state.nextId + 1,
       };
+    case 'EDIT_TODO':
+      return {
+        ...state,
+          todos: state.todos.map(todo => {
+            if (todo.id === action.targetId) {
+              const oldDate = new Date(todo.deadline || '');
+              const newDate = new Date(action.deadline || '');
+              return {
+                ...todo,
+                text: action.text,
+                completed: oldDate.getTime() === newDate.getTime() ? todo.completed : false,
+                deadline: action.deadline,
+                expired: action.deadline && new Date(action.deadline) < new Date() ? true : false,
+              }
+            } else {
+              return todo;
+            }
+          }),
+        };
     case 'TOGGLE_TODO':
       // タスクの完了状態を切り替え
+      console.log('Toggle TODO:', action.id);
       return {
         ...state,
         todos: state.todos.map(todo => {
@@ -60,8 +102,28 @@ function todoReducer(state: TodoState, action: TodoAction): TodoState {
     case 'CLEAR_TODO':
       return {
         ...state,
-        todos: [],
+        ...initialState,
       };
+    case 'UPDATE_TODOS':
+      return {
+        ...state,
+        todos: [...action.todos],
+        expiryCheckDate: action.expiryCheckDate,
+      };
+    case 'CHANGE_TODO_STATUS':
+      return {
+        ...state,
+        todos: state.todos.map(todo => {
+          if (todo.id === action.id) {
+            return {
+              ...todo,
+              completed: false,
+            }
+          } else {
+            return todo;
+          }
+        })
+      }
     default:
       return state;
   }
@@ -73,9 +135,10 @@ function todoReducer(state: TodoState, action: TodoAction): TodoState {
 function TodoReducerApp() {
   const [savedTodos, setSavedTodos] = usePersist<TodoState>('todos', initialState);
   const [state, dispatch] = useReducer(todoReducer, savedTodos || initialState);
-  const [modal, setModal] = useState<boolean>(false);
+  const [modal, setModal] = useState<string | null>(null);
   const [targetId, setTargetId] = useState<number | null>(null);
   const [page, setPage] = useState<number>(1);
+  const [armageddon, setArmageddon] = useState<boolean>(false);
   const TODOS_PER_PAGE: number = 5;
   const todosCount = {
     'all': state!.todos.length,
@@ -103,7 +166,6 @@ function TodoReducerApp() {
       totalPages = PAGE_ALL;
   }
 
-  // 表示データを作成（フィルタリング）
   const filteredTodos = state!.todos.filter((todo) => {
       if (state!.filter === 'active') return !todo.completed;
       if (state!.filter === 'completed') return todo.completed;
@@ -119,8 +181,23 @@ function TodoReducerApp() {
   }
 
   useEffect(() => {
+    const today: Date = new Date();
+    const oldExpiryCheckDate: Date = new Date(state.expiryCheckDate || '')
+    if (oldExpiryCheckDate === null || oldExpiryCheckDate < today) {
+      const updatedTodos = checkExpiredTodos(state, today);
+      dispatch({type: 'UPDATE_TODOS', todos: updatedTodos, expiryCheckDate: today});
+    }
+  }, []); // 監視する変数がない場合、マウント時のみに実行される
+
+  useEffect(() => {
     setSavedTodos(state);
   },[state, setSavedTodos]);
+
+  if (armageddon) {
+    setTimeout(() => {
+      setArmageddon(false);
+    }, 4000)
+  }
 
   // ---------------------------------
   // View部分（return）
@@ -128,15 +205,21 @@ function TodoReducerApp() {
   return (
     <div style={{
       height: '100vh',
-      ...(modal && {backgroundColor: 'rgba(0, 0, 0, 0.1)'})}}>
-      <div className="container" style={{padding: '20px 0 0 60px'}}>
-        <h1>とぅどぅ管理表</h1>
+      ...(modal !== null && {backgroundColor: 'rgba(0, 0, 0, 0.1)'})}}
+      >
+      {/* 次はここから */}
+      <div className={`container ${armageddon ? animation.armageddon : ''}`}
+        style={{
+          padding: '20px 0 0 60px',
+        }}
+      >
+        <h1>仕事管理表</h1>
         {/* Inputコンポーネント */}
-        <Input dispatch={dispatch} />
+        <Input type={'add'} dispatch={dispatch} setModal={setModal} />
         <div className="display-container" style={{display: 'flex', gap: '70px'}}>
-          <div className="display-todos" style={{width: '400px', margin: '30px 0'}}>
+          <div className="display-todos" style={{width: '450px', margin: '30px 0'}}>
             <div className="todo-list">
-              <h2 style={{lineHeight: '1', margin: '0'}}>た～すく（全：{todosCount.all} 完：{todosCount.completed} 未完：{todosCount.active}）</h2>
+              <h2 style={{lineHeight: '1', margin: '0'}}>タスク（全:{todosCount.all} 完:{todosCount.completed} 未完:{todosCount.active}）</h2>
                 {/* TodoListコンポーネント */}
                 <TodoList
                   isTodoEmpty={isTodoEmpty}
@@ -156,26 +239,50 @@ function TodoReducerApp() {
                   />
                 </div>
             </div>
-            {/* FilterButtonコンポーネントを作成 */}
-            <FilterButtons
-              filterType={state.filter}
-              setPage={setPage}
-              dispatch={dispatch}
-            />
+            <div style={{marginTop: '10px'}}>
+              {/* FilterButtonコンポーネントを作成 */}
+              <FilterButtons
+                filterType={state.filter}
+                setPage={setPage}
+                dispatch={dispatch}
+              />
+            </div>
           </div>
           {/* Searchコンポーネント */}
           <Search state={state}/>
-          <div className="overdue" style={{lineHeight: '1', margin: '30px 0 0 '}}>
+          {/* <div className="overdue" style={{lineHeight: '1', margin: '30px 0 0 '}}>
             <h2 style={{lineHeight: '1', margin: '0 0 30px ', width: '200px'}}>きげんを超過！</h2>
-          </div>
+          </div> */}
         </div>
       </div>
+      {/* 変更モーダルコンポーネントを作成 */}
+      <EditModal
+        state={state}
+        modal={modal}
+        targetId={targetId}
+        dispatch={dispatch}
+        setModal={setModal}
+        setTargetId={setTargetId}
+      />
       {/* 削除モーダルコンポーネントを作成 */}
       <DeleteModal
         modal={modal}
         dispatch={dispatch}
         targetId={targetId}
         setModal={setModal}
+      />
+      <ChangeStatusModal
+        modal={modal}
+        targetId={targetId}
+        state={state}
+        dispatch={dispatch}
+        setModal={setModal}
+      />
+      <ClearModal
+        modal={modal}
+        dispatch={dispatch}
+        setModal={setModal}
+        setArmageddon={setArmageddon}
       />
     </div>
   );

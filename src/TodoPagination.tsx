@@ -110,7 +110,7 @@ const Pagination = ({isTargetEmpty, page, totalPages, setPage}: PaginationProps)
         gap: '5px',
         visibility: isTargetEmpty ? 'hidden' : 'visible',
       }}>
-        <span>Move to</span><input
+        <span>Move to Page</span><input
           type="text"
           onChange={(e) => setPageWithValidation(e, totalPages!, setPageErrorMsg)}
           style={{
